@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Form Reservasi — The Nice Park Solo</title>
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --bg: #F5F2E9;
+      --panel: #FFFFFF;
+      --ink: #1C2B23;
+      --muted: #6E7A70;
+      --line: #E3DECE;
+      --primary: #1F6F54;
+      --primary-dark: #154C3A;
+      --accent: #E2793F;
+      --accent-dark: #C4622D;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px 14px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 620px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+      overflow: hidden;
+    }
+
+    .header {
+      background: var(--primary-dark);
+      color: #fff;
+      padding: 28px 24px;
+      text-align: center;
+    }
+
+    .header .eyebrow {
+      font-size: 11px;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: #9DBFAE;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .header h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .header p {
+      margin: 8px 0 0;
+      font-size: 13.5px;
+      color: #D8E8DD;
+    }
+
+    form {
+      padding: 24px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .row-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    label .req {
+      color: var(--accent);
+    }
+
+    input[type=text], input[type=number], input[type=date], input[type=time], select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #FBFAF6;
+      color: var(--ink);
+      box-sizing: border-box;
+      transition: all 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+      background: #fff;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s;
+      margin-top: 10px;
+    }
+
+    .btn-submit:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-submit:disabled {
+      background: var(--muted);
+      cursor: not-allowed;
+    }
+
+    /* Modal Sukses */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.6);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 999;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: #fff;
+      padding: 30px 24px;
+      border-radius: var(--radius);
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .modal-card h2 {
+      color: var(--primary-dark);
+      margin-top: 0;
+    }
+
+    .modal-card p {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .btn-close {
+      margin-top: 18px;
+      padding: 10px 20px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    @media (max-width: 600px) {
+      .row-fields {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      form {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="eyebrow">The Nice Park Solo</div>
+    <h1>Formulir Reservasi Kunjungan</h1>
+    <p>Isi formulir di bawah ini untuk mengonfirmasi rencana kunjungan rombongan/lembaga Anda.</p>
+  </div>
+
+  <form id="customerForm" onsubmit="handleCustomerSubmit(event)">
+    
+    <div class="field">
+      <label>Nama Lembaga / Rombongan <span class="req">*</span></label>
+      <input type="text" id="cust_lembaga" placeholder="misal: TK Pertiwi / Komunitas ABC" required>
+    </div>
+
+    <div class="row-fields">
+      <div class="field">
+        <label>Jumlah Peserta <span class="req">*</span></label>
+        <input type="text" id="cust_jumlah" placeholder="misal: 40 anak" required>
+      </div>
+      <div class="field">
+        <label>Tanggal Kunjungan <span class="req">*</span></label>
+        <input type="date" id="cust_tanggal" required>
+      </div>
+    </div>
+
+    <div class="row-fields">
+      <div class="field">
+        <label>Jam Kedatangan</label>
+        <input type="text" id="cust_jamDatang" placeholder="misal: 09.00">
+      </div>
+      <div class="field">
+        <label>Jam Makan (Jika ada)</label>
+        <input type="text" id="cust_jamMakan" placeholder="misal: 11.30">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Paket Makan & Minum</label>
+      <input type="text" id="cust_makanMinum" placeholder="misal: Paket A (40 porsi)">
+    </div>
+
+    <div class="field">
+      <label>Paket Fun Games</label>
+      <input type="text" id="cust_funGame" placeholder="misal: Paket FG 10 anak">
+    </div>
+
+    <div class="row-fields">
+      <div class="field">
+        <label>Nama Penanggung Jawab (PIC) <span class="req">*</span></label>
+        <input type="text" id="cust_pic" placeholder="misal: Bu Sri" required>
+      </div>
+      <div class="field">
+        <label>No. WhatsApp / HP <span class="req">*</span></label>
+        <input type="text" id="cust_wa" placeholder="misal: 08123456789" required>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Catatan Tambahan</label>
+      <textarea id="cust_note" placeholder="Tuliskan permintaan khusus jika ada..."></textarea>
+    </div>
+
+    <button type="submit" class="btn-submit" id="btnSubmit">Kirim Reservasi Sekarang</button>
+  </form>
+</div>
+
+<!-- Modal Konfirmasi Sukses -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal-card">
+    <h2>🎉 Reservasi Terkirim!</h2>
+    <p>Terima kasih telah melakukan reservasi di <b>The Nice Park Solo</b>. Data Anda telah kami terima dan tim admin kami akan segera menghubungi Anda melalui WhatsApp.</p>
+    <button class="btn-close" onclick="closeModal()">Selesai</button>
+  </div>
+</div>
+
+<script>
+/* ============== INISIALISASI FIREBASE ============== */
+const firebaseConfig = {
+
+  apiKey: "AIzaSyB6fwFi6fqSfeHyibPUtAX6EDAex6HN5mc",
+
+  authDomain: "sistem-reservasi-64cd6.firebaseapp.com",
+
+  projectId: "sistem-reservasi-64cd6",
+
+  storageBucket: "sistem-reservasi-64cd6.firebasestorage.app",
+
+  messagingSenderId: "381490520269",
+
+  appId: "1:381490520269:web:1fff6f75de639e86584984",
+
+  measurementId: "G-XKNC6C82RR"
+
+};
+
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+/* ============== HELPER TANGGAL ============== */
+const BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+function formatISOToIndo(isoStr) {
+  if(!isoStr) return '';
+  const parts = isoStr.split('-'); // YYYY-MM-DD
+  if(parts.length !== 3) return isoStr;
+  const day = parseInt(parts[2], 10);
+  const month = BULAN_ID[parseInt(parts[1], 10) - 1];
+  const year = parts[0];
+  return `${day} ${month} ${year}`;
+}
+
+/* ============== SUBMIT HANDLER ============== */
+async function handleCustomerSubmit(event) {
+  event.preventDefault();
+
+  const btn = document.getElementById('btnSubmit');
+  btn.disabled = true;
+  btn.textContent = 'Sedang Mengirim...';
+
+  const lembaga = document.getElementById('cust_lembaga').value.trim();
+  const jumlah = document.getElementById('cust_jumlah').value.trim();
+  const rawDate = document.getElementById('cust_tanggal').value; // YYYY-MM-DD
+  const jamDatang = document.getElementById('cust_jamDatang').value.trim();
+  const jamMakan = document.getElementById('cust_jamMakan').value.trim();
+  const makanMinum = document.getElementById('cust_makanMinum').value.trim();
+  const funGame = document.getElementById('cust_funGame').value.trim();
+  const pic = document.getElementById('cust_pic').value.trim();
+  const wa = document.getElementById('cust_wa').value.trim();
+  const note = document.getElementById('cust_note').value.trim();
+
+  // Olah format tanggal agar cocok dengan Admin
+  const tanggalISO = rawDate; 
+  const tanggalIndo = formatISOToIndo(rawDate);
+  const monthKey = rawDate.slice(0, 7); // Contoh: "2026-08"
+
+  // Buat Objek Reservasi Baru
+  const newRecord = {
+    id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    lembaga: lembaga,
+    jumlah: jumlah,
+    jamDatang: jamDatang || '-',
+    funGame: funGame || '-',
+    makanMinum: makanMinum || '-',
+    jamMakan: jamMakan || '-',
+    tanggal: tanggalIndo, // Tersimpan sebagai "15 Agustus 2026"
+    tanggalISO: tanggalISO, // Tersimpan sebagai "2026-08-15"
+    pic: pic,
+    wa: wa,
+    note: note ? '(Customer) ' + note : '(Input dari Web Customer)',
+    createdAt: new Date().toISOString()
+  };
+
+  try {
+    // Simpan ke Firestore sesuai dokumen bulan (reservasi:YYYY-MM)
+    const docRef = db.collection('reservasi').doc(monthKey);
+    const snap = await docRef.get();
+
+    let arr = [];
+    if (snap.exists && snap.data().value) {
+      try {
+        arr = JSON.parse(snap.data().value);
+      } catch(e) {
+        arr = [];
+      }
+    }
+
+    arr.push(newRecord);
+
+    await docRef.set({
+      value: JSON.stringify(arr),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Reset Form & Tampilkan Modal Sukses
+    document.getElementById('customerForm').reset();
+    document.getElementById('successModal').classList.add('active');
+
+  } catch (error) {
+    console.error('Gagal menyimpan reservasi:', error);
+    alert('Terjadi kesalahan saat mengirim data. Silakan coba beberapa saat lagi.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Kirim Reservasi Sekarang';
+  }
+}
+
+function closeModal() {
+  document.getElementById('successModal').classList.remove('active');
+}
+</script>
+
+</body>
+</html>
